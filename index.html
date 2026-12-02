@@ -76,14 +76,16 @@
     }
 
     /* --- DESKTOP NAVIGATION --- */
+    /* ABOUT label: 16px, pushed up 20px, clickable ONLY on desktop */
     .nav-links {
       display: flex;
       justify-content: center;
       align-items: center;
       gap: 2rem;
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 350;
       letter-spacing: 0.02em;
+      margin-top: -20px;
     }
 
     .nav-links span {
@@ -91,7 +93,7 @@
       color: #2c2c2c;
       border-bottom: none;
       transition: opacity 0.2s ease, color 0.2s ease;
-      cursor: pointer;
+      cursor: pointer;       /* clickable on desktop */
       padding-bottom: 2px;
       display: inline-block;
       text-transform: uppercase;
@@ -100,11 +102,6 @@
     .nav-links span:hover {
       opacity: 0.5;
       color: #000;
-    }
-
-    .nav-links span.active {
-      font-weight: 400;
-      opacity: 1;
     }
 
     /* --- HAMBURGER MENU (Hidden on Desktop) --- */
@@ -437,12 +434,11 @@
       scrollbar-color: rgba(0,0,0,0.25) rgba(0,0,0,0.05);
     }
 
-    /* ===================== ABOUT PAGE: X PINNED WHERE HAMBURGER WAS ===================== */
-    /* Position is set inline via JS at the moment About opens (exact pixel coords).
-       This rule only sets appearance + size; top/left come from JS. */
+    /* ===================== ABOUT PAGE ===================== */
     body.about-open .sticky-header {
-      position: static;
-      z-index: auto;
+      position: sticky;
+      top: 0;
+      z-index: 100;
     }
 
     body.about-open .hamburger {
@@ -486,6 +482,27 @@
       }
       body.about-open .hamburger .line {
         width: 30px;
+      }
+    }
+
+    /* Phone/Tablet ABOUT label below logo (only when About is open) */
+    .about-mobile-label {
+      display: none;
+      font-size: 16px;
+      font-weight: 350;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #2c2c2c;
+      margin-top: -10px;
+      margin-bottom: 0.5rem;
+      pointer-events: none;
+      cursor: default;
+      text-align: center;
+    }
+
+    @media (max-width: 1000px) {
+      body.about-open .about-mobile-label {
+        display: block;
       }
     }
 
@@ -578,6 +595,10 @@
         <img src="logo.svg" alt="Agon Visuals" class="logo-img" id="logo-home">
       </div>
 
+      <!-- Phone/Tablet only ABOUT label (shown only when About page open) -->
+      <div class="about-mobile-label" id="about-mobile-label">ABOUT</div>
+
+      <!-- Desktop ABOUT label (clickable only on desktop) -->
       <div class="nav-links">
         <span id="about-contact-link">ABOUT</span>
       </div>
@@ -647,12 +668,10 @@
         aboutContactPage.classList.remove('visible');
         gallerySection.style.display = 'block';
         currentPage = 'gallery';
-        aboutContactLink.classList.remove('active');
 
         document.body.classList.remove('about-open');
         hamburgerBtn.classList.remove('active');
 
-        // Clear the inline pin coords so the hamburger returns to its CSS position
         hamburgerBtn.style.top = '';
         hamburgerBtn.style.left = '';
         hamburgerBtn.style.right = '';
@@ -666,7 +685,6 @@
       function openAboutPage() {
         if (currentPage === 'about-contact') return;
 
-        // Capture the hamburger's exact on-screen rect BEFORE switching to About
         const rect = hamburgerBtn.getBoundingClientRect();
 
         gallerySection.style.display = 'none';
@@ -674,21 +692,14 @@
         void aboutContactPage.offsetWidth;
         aboutContactPage.classList.add('visible');
         currentPage = 'about-contact';
-        aboutContactLink.classList.add('active');
 
         document.body.classList.add('about-open');
 
-        // Pin the X to the exact pixel position the hamburger was at.
-        // About-mode X is 34x34 vs hamburger 30x11 -> offset by half the
-        // size difference so the CENTER lands in the same place.
         const aboutSize = window.matchMedia('(max-width: 600px)').matches ? 30 : 34;
-        const hbW = rect.width;   // 30px
-        const hbH = rect.height;  // 11px
+        const hbW = rect.width;
+        const hbH = rect.height;
         const offsetX = (hbW - aboutSize) / 2;
         const offsetY = (hbH - aboutSize) / 2;
-        // About X is centered (justify-content: center) so its lines sit at
-        // the box center. The hamburger's lines were also centered vertically
-        // via translateY(-50%), so matching box centers matches the X.
 
         hamburgerBtn.style.top = (rect.top + offsetY) + 'px';
         hamburgerBtn.style.left = (rect.left + offsetX) + 'px';
@@ -703,16 +714,27 @@
       // --- Event Listeners ---
       logoHome.addEventListener('click', (e) => {
         e.preventDefault();
-        showGallery();
-        history.pushState({ page: 'gallery' }, 'Gallery', '/');
+        if (currentPage === 'about-contact') {
+          showGallery();
+          history.pushState({ page: 'gallery' }, 'Gallery', '/');
+        }
       });
 
+      // Desktop ABOUT link: clickable only on desktop (>1000px)
       aboutContactLink.addEventListener('click', (e) => {
+        // Only act on desktop widths
+        if (window.innerWidth <= 1000) return;
         e.preventDefault();
-        openAboutPage();
-        history.pushState({ page: 'about-contact' }, 'About', '#about-contact');
+        if (currentPage === 'about-contact') {
+          showGallery();
+          history.pushState({ page: 'gallery' }, 'Gallery', '/');
+        } else {
+          openAboutPage();
+          history.pushState({ page: 'about-contact' }, 'About', '#about-contact');
+        }
       });
 
+      // Hamburger button: opens About on gallery, closes it on About page
       hamburgerBtn.addEventListener('click', () => {
         if (currentPage === 'about-contact') {
           showGallery();
