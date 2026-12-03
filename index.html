@@ -210,6 +210,7 @@
       pointer-events: none;
       transition: opacity var(--fade-duration) var(--fade-ease);
       will-change: opacity;
+      transform: translateZ(0);
     }
 
     .page-content.active {
@@ -652,7 +653,7 @@
       function fadeInAbout() {
         clearTimeout(aboutFadeTimer);
         aboutContactPage.style.display = 'flex';
-        void aboutContactPage.offsetWidth; // force reflow so fade animates
+        void aboutContactPage.offsetWidth; // one forced layout to start the fade
         aboutContactPage.classList.add('active');
       }
 
@@ -682,24 +683,26 @@
 
       function openAboutPage() {
         if (currentPage === 'about-contact') return;
-
-        const rect = aboutToggle.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-
         currentPage = 'about-contact';
-        syncHeaderHeight();
+
+        // 1) START THE FADE IMMEDIATELY — no layout reads before this
         document.body.classList.add('about-open');
-
-        const targetSize = 18.411;
-        aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
-        aboutToggle.style.left = (centerX - targetSize / 2) + 'px';
-        aboutToggle.style.right = 'auto';
-        aboutToggle.style.transform = 'none';
         aboutToggle.textContent = '';
-
         aboutContactPage.scrollTop = 0;
         fadeInAbout();
+
+        // 2) Everything else runs DURING the fade
+        requestAnimationFrame(() => {
+          const rect = aboutToggle.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          const targetSize = 18.411;
+          aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
+          aboutToggle.style.left = (centerX - targetSize / 2) + 'px';
+          aboutToggle.style.right = 'auto';
+          aboutToggle.style.transform = 'none';
+          syncHeaderHeight();
+        });
 
         history.replaceState({ page: 'about-contact' }, '', window.location.pathname);
       }
@@ -712,50 +715,37 @@
       logoHome.addEventListener('click', (e) => {
         e.preventDefault();
         pauseGallery();
-        const wasAbout = currentPage === 'about-contact';
-        if (wasAbout) {
-          fadeOutAbout();
-          document.body.classList.remove('about-open');
-          aboutToggle.textContent = 'ABOUT/CONTACT';
-          aboutToggle.style.top = '';
-          aboutToggle.style.left = '';
-          aboutToggle.style.right = '';
-          aboutToggle.style.transform = '';
-          currentPage = 'gallery';
+        if (currentPage === 'about-contact') {
+          showGallery();
+          setTimeout(resumeGallerySoon, 600);
+        } else {
+          resumeGallerySoon();
         }
         window.scrollTo(0, 0);
         history.replaceState({ page: 'gallery' }, '', window.location.pathname);
-        if (wasAbout) setTimeout(resumeGallerySoon, 600);
-        else resumeGallerySoon();
       });
 
       aboutToggle.addEventListener('click', (e) => {
         e.preventDefault();
         pauseGallery();
-        const wasAbout = currentPage === 'about-contact';
         toggleAbout();
-        if (wasAbout) setTimeout(resumeGallerySoon, 600);
-        else resumeGallerySoon();
+        setTimeout(resumeGallerySoon, 600);  // resume only after the fade
       });
 
       aboutToggle.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           pauseGallery();
-          const wasAbout = currentPage === 'about-contact';
           toggleAbout();
-          if (wasAbout) setTimeout(resumeGallerySoon, 600);
-          else resumeGallerySoon();
+          setTimeout(resumeGallerySoon, 600);
         }
       });
 
       window.addEventListener('popstate', (e) => {
         pauseGallery();
-        const wasAbout = currentPage === 'about-contact';
         if (e.state && e.state.page === 'about-contact') openAboutPage();
         else showGallery();
-        if (wasAbout) setTimeout(resumeGallerySoon, 600);
-        else resumeGallerySoon();
+        setTimeout(resumeGallerySoon, 600);
       });
 
       history.replaceState({ page: 'gallery' }, '', window.location.pathname);
