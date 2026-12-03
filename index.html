@@ -22,6 +22,7 @@
       --header-height: 6rem;
       --fade-duration: 0.6s;
       --fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --intro-fade-duration: 1.5s;
     }
 
     body {
@@ -87,7 +88,7 @@
 
     .logo-img.loaded {
       opacity: 1;
-      transition: opacity var(--fade-duration) var(--fade-ease);
+      transition: opacity var(--intro-fade-duration) var(--fade-ease);
     }
 
     .logo-img:hover {
@@ -106,7 +107,7 @@
       cursor: pointer;
       padding: 4px 8px;
       margin-top: -27px;
-      transition: opacity var(--fade-duration) var(--fade-ease), color 0.2s ease;
+      transition: opacity var(--intro-fade-duration) var(--fade-ease), color 0.2s ease;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       white-space: nowrap;
@@ -529,28 +530,30 @@
       }
 
       // ===================== INTRO FADE SEQUENCE =====================
-      // Logo fades in first with the same cinematic fade, then ABOUT/CONTACT.
+      let introStarted = false;
+
       function runIntro() {
-        // measure header once while logo has its reserved box
+        if (introStarted) return;
+        introStarted = true;
+
         syncHeaderHeight();
 
-        // fade logo in on next frame so transition applies
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             logoHome.classList.add('loaded');
           });
         });
 
-        // then fade ABOUT/CONTACT in after the logo fade finishes
         setTimeout(() => {
           aboutToggle.classList.add('loaded');
-        }, 600);
+        }, 1500);
       }
 
       if (logoHome.complete) {
         runIntro();
       } else {
         logoHome.addEventListener('load', runIntro, { once: true });
+        setTimeout(runIntro, 300);
       }
 
       window.addEventListener('resize', syncHeaderHeight);
@@ -725,20 +728,27 @@
         if (currentPage === 'about-contact') return;
         currentPage = 'about-contact';
 
+        // 1) INSTANT: capture the toggle's current on-screen position.
+        //    One unavoidable layout read, done before anything paints.
         const rect = aboutToggle.getBoundingClientRect();
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
         const targetSize = 18.411;
 
-        document.body.classList.add('about-open');
-        aboutToggle.textContent = '';
-        aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
-        aboutToggle.style.left = (centerX - targetSize / 2) + 'px';
-        aboutToggle.style.right = 'auto';
-        aboutToggle.style.transform = 'none';
-
-        aboutContactPage.scrollTop = 0;
+        // 2) INSTANT: start the fade with the very next style change.
+        //    After this line, the browser paints the fade's first frame.
         fadeInAbout();
+
+        // 3) EVERYTHING ELSE runs after the fade has started painting:
+        //    body class, × position, text swap, header sync.
+        requestAnimationFrame(() => {
+          document.body.classList.add('about-open');
+          aboutToggle.textContent = '';
+          aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
+          aboutToggle.style.left = (centerX - targetSize / 2) + 'px';
+          aboutToggle.style.right = 'auto';
+          aboutToggle.style.transform = 'none';
+        });
 
         history.replaceState({ page: 'about-contact' }, '', window.location.pathname);
       }
