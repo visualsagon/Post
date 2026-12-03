@@ -478,8 +478,7 @@
   <div class="page-content" id="about-contact-page">
     <div class="content-inner">
       <div class="description">
-        <p>Agon Visuals provides architectural and product visualization, transforming concepts and designs into compelling imagery that brings clarity, depth, and atmosphere.</p>
-        <p>It helps architects, interior designers, and product designers communicate their vision, explore possibilities, and showcase their work through carefully crafted visuals, shaped by attention to detail and storytelling.</p>
+        <p>Agon Visuals provides architectural and product visualization through precise, atmospheric and storytelling images, helping designers present their vision and showcase their work.</p>
       </div>
 
       <div class="contact-info">
@@ -688,10 +687,12 @@
       });
 
       // ===================== ABOUT FADE HELPERS =====================
-      let aboutFadeTimer = null;
+      let aboutCloseTimer = null;
 
       function fadeInAbout() {
-        clearTimeout(aboutFadeTimer);
+        // cancel any pending close that could hide the overlay after we open it
+        clearTimeout(aboutCloseTimer);
+        aboutCloseTimer = null;
         aboutContactPage.style.display = 'flex';
         void aboutContactPage.offsetWidth;
         aboutContactPage.classList.add('active');
@@ -699,9 +700,10 @@
 
       function fadeOutAbout() {
         aboutContactPage.classList.remove('active');
-        clearTimeout(aboutFadeTimer);
-        aboutFadeTimer = setTimeout(() => {
+        clearTimeout(aboutCloseTimer);
+        aboutCloseTimer = setTimeout(() => {
           aboutContactPage.style.display = 'none';
+          aboutCloseTimer = null;
         }, 600);
       }
 
@@ -724,10 +726,10 @@
       }
 
       function openAboutPage() {
-        if (currentPage === 'about-contact') return;
+        // no early-return guard — allow reopening even while closing
         currentPage = 'about-contact';
 
-        // Always start the About page from the top, every time it opens
+        // always start from the top on every open
         aboutContactPage.scrollTop = 0;
 
         const rect = aboutToggle.getBoundingClientRect();
@@ -735,10 +737,10 @@
         const centerY = rect.top + rect.height / 2;
         const targetSize = 18.411;
 
-        // Start the fade on the very next frame
+        // start the fade on the very next frame
         fadeInAbout();
 
-        // Everything else runs while the fade is already painting
+        // everything else runs while the fade is already painting
         requestAnimationFrame(() => {
           document.body.classList.add('about-open');
           aboutToggle.textContent = '';
