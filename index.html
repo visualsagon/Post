@@ -81,6 +81,13 @@
       display: block;
       cursor: pointer;
       transition: opacity 0.2s ease;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .logo-img.loaded {
+      opacity: 1;
+      transition: opacity var(--fade-duration) var(--fade-ease);
     }
 
     .logo-img:hover {
@@ -99,10 +106,16 @@
       cursor: pointer;
       padding: 4px 8px;
       margin-top: -27px;
-      transition: opacity 0.2s ease, color 0.2s ease;
+      transition: opacity var(--fade-duration) var(--fade-ease), color 0.2s ease;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       white-space: nowrap;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .about-toggle.loaded {
+      opacity: 1;
     }
 
     .about-toggle:hover {
@@ -510,14 +523,38 @@
       let currentPage = 'gallery';
 
       function syncHeaderHeight() {
+        if (document.body.classList.contains('about-open')) return;
         const h = stickyHeader.offsetHeight;
         document.documentElement.style.setProperty('--header-height', h + 'px');
       }
 
-      syncHeaderHeight();
+      // ===================== INTRO FADE SEQUENCE =====================
+      // Logo fades in first with the same cinematic fade, then ABOUT/CONTACT.
+      function runIntro() {
+        // measure header once while logo has its reserved box
+        syncHeaderHeight();
+
+        // fade logo in on next frame so transition applies
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            logoHome.classList.add('loaded');
+          });
+        });
+
+        // then fade ABOUT/CONTACT in after the logo fade finishes
+        setTimeout(() => {
+          aboutToggle.classList.add('loaded');
+        }, 600);
+      }
+
+      if (logoHome.complete) {
+        runIntro();
+      } else {
+        logoHome.addEventListener('load', runIntro, { once: true });
+      }
+
       window.addEventListener('resize', syncHeaderHeight);
       logoHome.addEventListener('load', syncHeaderHeight);
-      if (logoHome.complete) syncHeaderHeight();
 
       // ===================== GALLERY STATE =====================
       const gallery = document.getElementById('gallery');
@@ -679,6 +716,8 @@
         aboutToggle.style.right = '';
         aboutToggle.style.transform = '';
 
+        syncHeaderHeight();
+
         history.replaceState({ page: 'gallery' }, '', window.location.pathname);
       }
 
@@ -700,8 +739,6 @@
 
         aboutContactPage.scrollTop = 0;
         fadeInAbout();
-
-        requestAnimationFrame(syncHeaderHeight);
 
         history.replaceState({ page: 'about-contact' }, '', window.location.pathname);
       }
