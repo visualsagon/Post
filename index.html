@@ -22,7 +22,7 @@
       --header-height: 6rem;
       --fade-duration: 0.6s;
       --fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --intro-fade-duration: 1.5s;
+      --intro-fade-duration: 1s;
     }
 
     body {
@@ -287,7 +287,7 @@
 
     .inquiry-text {
       font-size: 1.32rem;
-      font-weight: 400;
+      font-weight: 700;
       line-height: 1.8;
       max-width: 700px;
       margin: 0 auto 0 auto;
@@ -528,6 +528,7 @@
       }
 
       // ===================== INTRO FADE SEQUENCE =====================
+      // Logo fades in (1s) → ABOUT/CONTACT fades in (1s) → gallery loads
       let introStarted = false;
 
       function runIntro() {
@@ -544,7 +545,11 @@
 
         setTimeout(() => {
           aboutToggle.classList.add('loaded');
-        }, 1500);
+        }, 1000);
+
+        setTimeout(() => {
+          probeNextBatch();
+        }, 2000);
       }
 
       if (logoHome.complete) {
@@ -690,7 +695,6 @@
       let aboutCloseTimer = null;
 
       function fadeInAbout() {
-        // cancel any pending close that could hide the overlay after we open it
         clearTimeout(aboutCloseTimer);
         aboutCloseTimer = null;
         aboutContactPage.style.display = 'flex';
@@ -726,10 +730,8 @@
       }
 
       function openAboutPage() {
-        // no early-return guard — allow reopening even while closing
         currentPage = 'about-contact';
 
-        // always start from the top on every open
         aboutContactPage.scrollTop = 0;
 
         const rect = aboutToggle.getBoundingClientRect();
@@ -737,10 +739,8 @@
         const centerY = rect.top + rect.height / 2;
         const targetSize = 18.411;
 
-        // start the fade on the very next frame
         fadeInAbout();
 
-        // everything else runs while the fade is already painting
         requestAnimationFrame(() => {
           document.body.classList.add('about-open');
           aboutToggle.textContent = '';
@@ -897,7 +897,8 @@
         }
       });
 
-      probeNextBatch();
+      // NOTE: probeNextBatch() is called by runIntro() after the intro sequence,
+      // not here — so gallery loads only after logo + ABOUT/CONTACT have faded in.
     });
   </script>
 </body>
