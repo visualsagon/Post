@@ -685,24 +685,27 @@
         if (currentPage === 'about-contact') return;
         currentPage = 'about-contact';
 
-        // 1) START THE FADE IMMEDIATELY — no layout reads before this
+        // Read the toggle's CURRENT on-screen position FIRST — before any
+        // class/style change — so the × lands exactly where ABOUT/CONTACT was.
+        const rect = aboutToggle.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const targetSize = 18.411;
+
+        // Apply the fixed × position + morph state in the same frame
         document.body.classList.add('about-open');
         aboutToggle.textContent = '';
+        aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
+        aboutToggle.style.left = (centerX - targetSize / 2) + 'px';
+        aboutToggle.style.right = 'auto';
+        aboutToggle.style.transform = 'none';
+
+        // Now start the fade — the × is already in the correct spot
         aboutContactPage.scrollTop = 0;
         fadeInAbout();
 
-        // 2) Everything else runs DURING the fade
-        requestAnimationFrame(() => {
-          const rect = aboutToggle.getBoundingClientRect();
-          const centerX = rect.left + rect.width / 2;
-          const centerY = rect.top + rect.height / 2;
-          const targetSize = 18.411;
-          aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
-          aboutToggle.style.left = (centerX - targetSize / 2) + 'px';
-          aboutToggle.style.right = 'auto';
-          aboutToggle.style.transform = 'none';
-          syncHeaderHeight();
-        });
+        // Header sync is the only thing deferred — it's the slow one
+        requestAnimationFrame(syncHeaderHeight);
 
         history.replaceState({ page: 'about-contact' }, '', window.location.pathname);
       }
@@ -729,7 +732,7 @@
         e.preventDefault();
         pauseGallery();
         toggleAbout();
-        setTimeout(resumeGallerySoon, 600);  // resume only after the fade
+        setTimeout(resumeGallerySoon, 600);
       });
 
       aboutToggle.addEventListener('keydown', (e) => {
