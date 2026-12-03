@@ -478,9 +478,8 @@
   <div class="page-content" id="about-contact-page">
     <div class="content-inner">
       <div class="description">
-        <p>Agon Visuals delivers premium architectural visualization for product and design brands, turning concepts into photorealistic visuals that elevate storytelling and brand perception.</p>
-        <p>Photorealism is not a goal it is the baseline, every image is crafted with a focus on light, material, composition, and atmosphere, aiming to make visuals feel indistinguishable from reality. The work is driven by a simple belief great visualization should not only represent a product, but make it believable, emotionally engaging, and memorable.</p>
-        <p>Agon Visuals is built on obsessive attention to detail and a commitment to visual authenticity, creating imagery that stands beside photography and holds its ground without compromise.</p>
+        <p>Agon Visuals provides architectural and product visualization, transforming concepts and designs into compelling imagery that brings clarity, depth, and atmosphere.</p>
+        <p>It helps architects, interior designers, and product designers communicate their vision, explore possibilities, and showcase their work through carefully crafted visuals, shaped by attention to detail and storytelling.</p>
       </div>
 
       <div class="contact-info">
@@ -728,19 +727,18 @@
         if (currentPage === 'about-contact') return;
         currentPage = 'about-contact';
 
-        // 1) INSTANT: capture the toggle's current on-screen position.
-        //    One unavoidable layout read, done before anything paints.
+        // Always start the About page from the top, every time it opens
+        aboutContactPage.scrollTop = 0;
+
         const rect = aboutToggle.getBoundingClientRect();
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
         const targetSize = 18.411;
 
-        // 2) INSTANT: start the fade with the very next style change.
-        //    After this line, the browser paints the fade's first frame.
+        // Start the fade on the very next frame
         fadeInAbout();
 
-        // 3) EVERYTHING ELSE runs after the fade has started painting:
-        //    body class, × position, text swap, header sync.
+        // Everything else runs while the fade is already painting
         requestAnimationFrame(() => {
           document.body.classList.add('about-open');
           aboutToggle.textContent = '';
