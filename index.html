@@ -202,16 +202,17 @@
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       padding: 0 1rem 150px 1rem;
       opacity: 0;
       pointer-events: none;
       transition: opacity var(--fade-duration) var(--fade-ease);
+      will-change: opacity;
     }
 
-    .page-content.visible {
+    .page-content.active {
       opacity: 1;
       pointer-events: auto;
     }
@@ -345,10 +346,10 @@
       touch-action: pan-y;
       opacity: 0;
       transition: opacity var(--fade-duration) var(--fade-ease);
+      will-change: opacity;
     }
 
     .lightbox-overlay.active {
-      display: flex;
       opacity: 1;
     }
 
@@ -645,12 +646,30 @@
         if (currentPage === 'gallery' && !galleryPaused) checkVisibleItems();
       });
 
+      // ===================== ABOUT FADE HELPERS =====================
+      let aboutFadeTimer = null;
+
+      function fadeInAbout() {
+        clearTimeout(aboutFadeTimer);
+        aboutContactPage.style.display = 'flex';
+        void aboutContactPage.offsetWidth; // force reflow so fade animates
+        aboutContactPage.classList.add('active');
+      }
+
+      function fadeOutAbout() {
+        aboutContactPage.classList.remove('active');
+        clearTimeout(aboutFadeTimer);
+        aboutFadeTimer = setTimeout(() => {
+          aboutContactPage.style.display = 'none';
+        }, 600);
+      }
+
       // ===================== ABOUT PAGE NAV =====================
       function showGallery() {
         if (currentPage === 'gallery') return;
         currentPage = 'gallery';
 
-        aboutContactPage.classList.remove('visible');
+        fadeOutAbout();
         document.body.classList.remove('about-open');
         aboutToggle.textContent = 'ABOUT/CONTACT';
         aboutToggle.style.top = '';
@@ -679,8 +698,8 @@
         aboutToggle.style.transform = 'none';
         aboutToggle.textContent = '';
 
-        aboutContactPage.classList.add('visible');
         aboutContactPage.scrollTop = 0;
+        fadeInAbout();
 
         history.replaceState({ page: 'about-contact' }, '', window.location.pathname);
       }
@@ -693,8 +712,9 @@
       logoHome.addEventListener('click', (e) => {
         e.preventDefault();
         pauseGallery();
-        if (currentPage === 'about-contact') {
-          aboutContactPage.classList.remove('visible');
+        const wasAbout = currentPage === 'about-contact';
+        if (wasAbout) {
+          fadeOutAbout();
           document.body.classList.remove('about-open');
           aboutToggle.textContent = 'ABOUT/CONTACT';
           aboutToggle.style.top = '';
@@ -705,30 +725,37 @@
         }
         window.scrollTo(0, 0);
         history.replaceState({ page: 'gallery' }, '', window.location.pathname);
-        resumeGallerySoon();
+        if (wasAbout) setTimeout(resumeGallerySoon, 600);
+        else resumeGallerySoon();
       });
 
       aboutToggle.addEventListener('click', (e) => {
         e.preventDefault();
         pauseGallery();
+        const wasAbout = currentPage === 'about-contact';
         toggleAbout();
-        resumeGallerySoon();
+        if (wasAbout) setTimeout(resumeGallerySoon, 600);
+        else resumeGallerySoon();
       });
 
       aboutToggle.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           pauseGallery();
+          const wasAbout = currentPage === 'about-contact';
           toggleAbout();
-          resumeGallerySoon();
+          if (wasAbout) setTimeout(resumeGallerySoon, 600);
+          else resumeGallerySoon();
         }
       });
 
       window.addEventListener('popstate', (e) => {
         pauseGallery();
+        const wasAbout = currentPage === 'about-contact';
         if (e.state && e.state.page === 'about-contact') openAboutPage();
         else showGallery();
-        resumeGallerySoon();
+        if (wasAbout) setTimeout(resumeGallerySoon, 600);
+        else resumeGallerySoon();
       });
 
       history.replaceState({ page: 'gallery' }, '', window.location.pathname);
@@ -747,7 +774,6 @@
         pauseGallery();
         const session = ++lightboxSession;
 
-        // 1) Show main image instantly
         lightboxScrollContainer.innerHTML = '';
         const mainImg = document.createElement('img');
         mainImg.src = `pro${proNumber}.avif`;
@@ -755,7 +781,6 @@
         mainImg.draggable = false;
         lightboxScrollContainer.appendChild(mainImg);
 
-        // 2) Force a reflow, then add .active so the fade actually animates
         clearTimeout(lightboxFadeTimer);
         lightbox.style.display = 'flex';
         void lightbox.offsetWidth;
@@ -765,7 +790,6 @@
         document.body.style.overflow = 'hidden';
         lightbox.scrollTop = 0;
 
-        // 3) Load extras ONE BY ONE — each image appended the moment it exists
         (async () => {
           let i = 1;
           while (session === lightboxSession) {
@@ -802,15 +826,12 @@
         isLightboxOpen = false;
         document.body.style.overflow = '';
 
-        // Wait for the fade-out to finish before hiding the element,
-        // so the cinematic fade is visible on close too.
         clearTimeout(lightboxFadeTimer);
         lightboxFadeTimer = setTimeout(() => {
           lightboxScrollContainer.innerHTML = '';
           lightbox.style.display = 'none';
+          resumeGallerySoon();
         }, 600);
-
-        resumeGallerySoon();
       }
 
       lightboxClose.addEventListener('click', closeLightbox);
