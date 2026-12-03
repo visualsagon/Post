@@ -77,6 +77,7 @@
     .logo-img {
       width: 290.43px;
       height: auto;
+      aspect-ratio: 290.43 / 80;
       display: block;
       cursor: pointer;
       transition: opacity 0.2s ease;
@@ -447,7 +448,7 @@
     <div class="sticky-header" id="sticky-header">
 
       <div class="logo-section">
-        <img src="logo.svg" alt="Agon Visuals" class="logo-img" id="logo-home">
+        <img src="logo.svg" alt="Agon Visuals" class="logo-img" id="logo-home" width="290" height="80">
       </div>
 
       <div class="about-toggle" id="about-toggle" role="button" tabindex="0" aria-label="Toggle About page">
@@ -653,7 +654,7 @@
       function fadeInAbout() {
         clearTimeout(aboutFadeTimer);
         aboutContactPage.style.display = 'flex';
-        void aboutContactPage.offsetWidth; // one forced layout to start the fade
+        void aboutContactPage.offsetWidth;
         aboutContactPage.classList.add('active');
       }
 
@@ -685,14 +686,11 @@
         if (currentPage === 'about-contact') return;
         currentPage = 'about-contact';
 
-        // Read the toggle's CURRENT on-screen position FIRST — before any
-        // class/style change — so the × lands exactly where ABOUT/CONTACT was.
         const rect = aboutToggle.getBoundingClientRect();
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
         const targetSize = 18.411;
 
-        // Apply the fixed × position + morph state in the same frame
         document.body.classList.add('about-open');
         aboutToggle.textContent = '';
         aboutToggle.style.top = (centerY - targetSize / 2) + 'px';
@@ -700,11 +698,9 @@
         aboutToggle.style.right = 'auto';
         aboutToggle.style.transform = 'none';
 
-        // Now start the fade — the × is already in the correct spot
         aboutContactPage.scrollTop = 0;
         fadeInAbout();
 
-        // Header sync is the only thing deferred — it's the slow one
         requestAnimationFrame(syncHeaderHeight);
 
         history.replaceState({ page: 'about-contact' }, '', window.location.pathname);
